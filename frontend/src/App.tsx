@@ -8,6 +8,9 @@ import { DashboardPage } from './modules/dashboard/DashboardPage';
 import { ReceptionPage } from './modules/reception/ReceptionPage';
 import { PatientsPage } from './modules/patients/PatientsPage';
 import { DoctorWorkspacePage } from './modules/doctor/DoctorWorkspacePage';
+import { EmergencyPage } from './modules/er/EmergencyPage';
+import { IpdWardPage } from './modules/ipd/IpdWardPage';
+import { OperationTheatrePage } from './modules/or/OperationTheatrePage';
 import { TenancyPage } from './modules/tenancy/TenancyPage';
 import { UsersPage } from './modules/users/UsersPage';
 import { RolesMatrixPage } from './modules/roles/RolesMatrixPage';
@@ -41,6 +44,9 @@ function AppRoutes() {
         <Route path="/reception" element={<ReceptionPage />} />
         <Route path="/patients" element={<PatientsPage />} />
         <Route path="/doctor" element={<DoctorWorkspacePage />} />
+        <Route path="/er" element={<EmergencyPage />} />
+        <Route path="/ipd" element={<IpdWardPage />} />
+        <Route path="/or" element={<OperationTheatrePage />} />
         <Route path="/tenancy" element={<TenancyPage />} />
         <Route path="/users" element={<UsersPage />} />
         <Route path="/roles" element={<RolesMatrixPage />} />

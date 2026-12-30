@@ -2,6 +2,16 @@
 
 All notable architectural, schema, and functional changes to this project will be documented in this file.
 
+## [0.4.0-phase3] — 2026-12-30
+
+### Added (Phase 3 — Clinical Operations: IPD/Beds, ER Triage, Nursing/MAR, ICU & OR)
+- **Domain 10 (`Ipd`):** Wards, Rooms, Beds, Admissions, Bed Movements with PostgreSQL Partial Unique Index `uq_bed_single_active_allocation` preventing bed double-allocation, strict Bed State Machine (`available → occupied → dirty → cleaning → available`), atomic Bed Transfers, and actual Length-of-Stay discharge.
+- **Domain 11 (`Emergency`):** Deterministic `ClinicalTriageEngine` (RCP `NEWS2` Scale 1 & Scale 2 COPD, `qSOFA` Sepsis-3, `BE-FAST` Stroke, `ACS`, `ESI 1–5`) + Anonymous ER patient provisioning + critical Outbox alerts.
+- **Domain 12 (`Nursing`):** Hard-enforced `5-Rights MAR` verification (Patient, Drug, Dose, Route, Time), Morse Fall Risk, Braden Pressure Injury, Fluid Balance I/O, and SBAR shift handover.
+- **Domain 13 (`Icu`):** Ventilator settings, infusions, GCS/SOFA monitoring, and automated critical threshold alerts.
+- **Domain 14 (`Surgery / OR`):** Operating theatre scheduling with hard-enforced `WHO Surgical Safety Checklist` gates (Pre-Op Anesthesia/Consent/Sign-In + Intra/Post-Op Time-Out/Sign-Out) and implant/consumable Outbox cost capture.
+- **Frontend Workspaces:** Added `EmergencyPage` (`/er`), `IpdWardPage` (`/ipd`), and `OperationTheatrePage` (`/or`) into `EnterpriseShell` with Arabic RTL / English LTR support.
+
 ## [0.3.0-phase2] — 2026-12-30
 
 ### Added (Phase 1 Sprint 2 Completion + Phase 2: Patient MPI, OPD, EMR & CPOE)

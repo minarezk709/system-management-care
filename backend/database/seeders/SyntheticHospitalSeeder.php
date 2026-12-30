@@ -7,6 +7,8 @@ namespace Database\Seeders;
 use App\Modules\Identity\Infrastructure\Models\Role;
 use App\Modules\Identity\Infrastructure\Models\User;
 use App\Modules\Identity\Infrastructure\Models\UserRoleScope;
+use App\Modules\Ipd\Infrastructure\Models\Bed;
+use App\Modules\Ipd\Infrastructure\Models\Ward;
 use App\Modules\Notifications\Infrastructure\Models\NotificationMessage;
 use App\Modules\Opd\Infrastructure\Models\Clinic;
 use App\Modules\Patient\Infrastructure\Models\Patient;
@@ -19,6 +21,7 @@ use App\Shared\Infrastructure\Tenancy\TenantContext;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * Seeds two isolated synthetic hospital organizations (Shifa Cairo + Nile Alex)
@@ -299,6 +302,114 @@ class SyntheticHospitalSeeder extends Seeder
             ['organization_id', 'sequence_key'],
             ['updated_at']
         );
+
+        // Seed Phase 3 Wards, Rooms, Beds & Operation Theatre for Shifa Cairo (Org Alpha)
+        $wardMed = Ward::withoutGlobalScope('tenant_organization')->firstOrCreate(
+            ['branch_id' => $branchAlpha->id, 'code' => 'WARD-MED-1'],
+            [
+                'organization_id' => $orgAlpha->id,
+                'hospital_id' => $hospAlpha->id,
+                'department_id' => $deptErAlpha->id,
+                'name_ar' => 'جناح الباطنة الداخلي — الدور الثالث',
+                'name_en' => 'Internal Medicine Ward — 3rd Floor',
+                'ward_type' => 'general',
+                'floor' => '3F',
+                'status' => 'active',
+            ]
+        );
+
+        $room101 = DB::table('rooms')
+            ->where('ward_id', $wardMed->id)
+            ->where('room_number', '301')
+            ->first();
+        $room101Id = $room101 !== null
+            ? (int) $room101->id
+            : (int) DB::table('rooms')->insertGetId([
+                'public_id' => Str::uuid7()->toString(),
+                'organization_id' => $orgAlpha->id,
+                'ward_id' => $wardMed->id,
+                'room_number' => '301',
+                'room_class' => 'semi_private',
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+        foreach (['W3-301-A', 'W3-301-B', 'W3-301-C'] as $bedCode) {
+            Bed::withoutGlobalScope('tenant_organization')->firstOrCreate(
+                ['ward_id' => $wardMed->id, 'bed_code' => $bedCode],
+                [
+                    'organization_id' => $orgAlpha->id,
+                    'hospital_id' => $hospAlpha->id,
+                    'branch_id' => $branchAlpha->id,
+                    'room_id' => $room101Id,
+                    'bed_type' => 'general',
+                    'status' => 'available',
+                    'version' => 1,
+                ]
+            );
+        }
+
+        $wardIcu = Ward::withoutGlobalScope('tenant_organization')->firstOrCreate(
+            ['branch_id' => $branchAlpha->id, 'code' => 'ICU-MAIN'],
+            [
+                'organization_id' => $orgAlpha->id,
+                'hospital_id' => $hospAlpha->id,
+                'department_id' => $deptErAlpha->id,
+                'name_ar' => 'وحدة العناية المركزة — ICU',
+                'name_en' => 'Adult Intensive Care Unit — ICU',
+                'ward_type' => 'icu',
+                'floor' => '2F',
+                'status' => 'active',
+            ]
+        );
+
+        $icuRoom = DB::table('rooms')
+            ->where('ward_id', $wardIcu->id)
+            ->where('room_number', 'ICU-BAY')
+            ->first();
+        $icuRoomId = $icuRoom !== null
+            ? (int) $icuRoom->id
+            : (int) DB::table('rooms')->insertGetId([
+                'public_id' => Str::uuid7()->toString(),
+                'organization_id' => $orgAlpha->id,
+                'ward_id' => $wardIcu->id,
+                'room_number' => 'ICU-BAY',
+                'room_class' => 'icu_bay',
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+        foreach (['ICU-01', 'ICU-02'] as $bedCode) {
+            Bed::withoutGlobalScope('tenant_organization')->firstOrCreate(
+                ['ward_id' => $wardIcu->id, 'bed_code' => $bedCode],
+                [
+                    'organization_id' => $orgAlpha->id,
+                    'hospital_id' => $hospAlpha->id,
+                    'branch_id' => $branchAlpha->id,
+                    'room_id' => $icuRoomId,
+                    'bed_type' => 'ventilator',
+                    'status' => 'available',
+                    'version' => 1,
+                ]
+            );
+        }
+
+        if (! DB::table('operation_theatres')->where('branch_id', $branchAlpha->id)->where('code', 'OR-01')->exists()) {
+            DB::table('operation_theatres')->insert([
+                'public_id' => Str::uuid7()->toString(),
+                'organization_id' => $orgAlpha->id,
+                'hospital_id' => $hospAlpha->id,
+                'branch_id' => $branchAlpha->id,
+                'code' => 'OR-01',
+                'name_ar' => 'غرفة العمليات الكبرى 1',
+                'name_en' => 'Main Operating Theatre 1',
+                'status' => 'available',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
 
         $context->clear();
     }

@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 use App\Modules\Audit\Presentation\Http\Controllers\AuditLogController;
 use App\Modules\Documents\Presentation\Http\Controllers\DocumentController;
+use App\Modules\Emergency\Presentation\Http\Controllers\EmergencyController;
 use App\Modules\Emr\Presentation\Http\Controllers\EmrController;
+use App\Modules\Icu\Presentation\Http\Controllers\IcuController;
 use App\Modules\Identity\Presentation\Http\Controllers\AuthController;
 use App\Modules\Identity\Presentation\Http\Controllers\RoleController;
 use App\Modules\Identity\Presentation\Http\Controllers\UserManagementController;
+use App\Modules\Ipd\Presentation\Http\Controllers\IpdController;
 use App\Modules\Notifications\Presentation\Http\Controllers\NotificationController;
+use App\Modules\Nursing\Presentation\Http\Controllers\NursingController;
 use App\Modules\Opd\Presentation\Http\Controllers\OpdController;
 use App\Modules\Orders\Presentation\Http\Controllers\OrderController;
 use App\Modules\Patient\Presentation\Http\Controllers\PatientController;
+use App\Modules\Surgery\Presentation\Http\Controllers\SurgeryController;
 use App\Modules\Tenancy\Presentation\Http\Controllers\TenancyController;
 use App\Shared\Presentation\Http\ApiResponse;
 use Illuminate\Support\Facades\DB;
@@ -117,5 +122,34 @@ Route::prefix('v1')->group(function (): void {
 
         // Phase 2 — Domain 09: Unified CPOE Orders
         Route::post('/emr/encounters/{encounterPublicId}/orders', [OrderController::class, 'store'])->middleware('permission:orders.order.create');
+
+        // Phase 3 — Domain 10: IPD & Zero-Double-Allocation Bed Management
+        Route::get('/ipd/wards', [IpdController::class, 'wardBoard'])->middleware('permission:ipd.bed.view');
+        Route::get('/ipd/admissions', [IpdController::class, 'listAdmissions'])->middleware('permission:ipd.admission.view');
+        Route::post('/ipd/admissions', [IpdController::class, 'admit'])->middleware('permission:ipd.admission.create');
+        Route::post('/ipd/admissions/{admissionPublicId}/transfer', [IpdController::class, 'transferBed'])->middleware('permission:ipd.bed.edit');
+        Route::post('/ipd/admissions/{admissionPublicId}/discharge', [IpdController::class, 'discharge'])->middleware('permission:ipd.admission.close');
+        Route::patch('/ipd/beds/{bedPublicId}/status', [IpdController::class, 'transitionBed'])->middleware('permission:ipd.bed.edit');
+
+        // Phase 3 — Domain 11: Emergency Department (ER) & Deterministic Triage
+        Route::get('/er/board', [EmergencyController::class, 'board'])->middleware('permission:er.visit.view');
+        Route::post('/er/intake', [EmergencyController::class, 'intakeAndTriage'])->middleware('permission:er.visit.create');
+
+        // Phase 3 — Domain 12: Nursing & 5-Rights MAR
+        Route::get('/nursing/mar', [NursingController::class, 'listMar'])->middleware('permission:nursing.mar.view');
+        Route::post('/nursing/mar', [NursingController::class, 'scheduleMar'])->middleware('permission:nursing.mar.create');
+        Route::post('/nursing/mar/{marPublicId}/administer', [NursingController::class, 'administerMar'])->middleware('permission:nursing.mar.sign');
+        Route::post('/nursing/assessments', [NursingController::class, 'recordAssessment'])->middleware('permission:nursing.mar.create');
+
+        // Phase 3 — Domain 13: ICU Critical Monitoring
+        Route::post('/icu/monitoring', [IcuController::class, 'recordMonitoring'])->middleware('permission:icu.monitoring.create');
+
+        // Phase 3 — Domain 14: Operation Theatre (OR) & WHO Surgical Safety Checklist
+        Route::get('/or/theatres', [SurgeryController::class, 'listTheatres'])->middleware('permission:or.surgery.view');
+        Route::get('/or/bookings', [SurgeryController::class, 'listBookings'])->middleware('permission:or.surgery.view');
+        Route::post('/or/bookings', [SurgeryController::class, 'schedule'])->middleware('permission:or.surgery.create');
+        Route::patch('/or/bookings/{bookingPublicId}/who-checklist', [SurgeryController::class, 'updateWhoChecklist'])->middleware('permission:or.surgery.edit');
+        Route::post('/or/bookings/{bookingPublicId}/start', [SurgeryController::class, 'startSurgery'])->middleware('permission:or.surgery.edit');
+        Route::post('/or/bookings/{bookingPublicId}/complete', [SurgeryController::class, 'completeSurgery'])->middleware('permission:or.surgery.close');
     });
 });

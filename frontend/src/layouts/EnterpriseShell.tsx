@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Activity,
+  BedDouble,
   Building2,
   ClipboardList,
   FileSearch,
@@ -10,8 +11,10 @@ import {
   HeartPulse,
   LogOut,
   Moon,
+  Scissors,
   ShieldCheck,
   ShieldEllipsis,
+  Siren,
   Stethoscope,
   Sun,
   Users,
@@ -32,6 +35,9 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/reception', labelKey: 'nav.reception', icon: ClipboardList, requiredPermission: 'opd.appointment.view' },
   { to: '/patients', labelKey: 'nav.patients', icon: HeartPulse, requiredPermission: 'patient.record.view' },
   { to: '/doctor', labelKey: 'nav.doctor', icon: Stethoscope, requiredPermission: 'emr.note.view' },
+  { to: '/er', labelKey: 'nav.er', icon: Siren, requiredPermission: 'er.visit.view' },
+  { to: '/ipd', labelKey: 'nav.ipd', icon: BedDouble, requiredPermission: 'ipd.bed.view' },
+  { to: '/or', labelKey: 'nav.or', icon: Scissors, requiredPermission: 'or.surgery.view' },
   { to: '/tenancy', labelKey: 'nav.tenancy', icon: Building2, requiredPermission: 'tenancy.hospital.view' },
   { to: '/users', labelKey: 'nav.users', icon: Users, requiredPermission: 'identity.user.view' },
   { to: '/roles', labelKey: 'nav.roles', icon: ShieldCheck, requiredPermission: 'identity.role.view' },
