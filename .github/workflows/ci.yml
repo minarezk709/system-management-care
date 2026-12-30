@@ -1,0 +1,105 @@
+name: Enterprise HIS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend (Laravel 12 + PostgreSQL 16 RLS + Pest + PHPStan)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: his_enterprise_test
+          POSTGRES_USER: his_admin
+          POSTGRES_PASSWORD: his_admin_dev_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U his_admin -d his_enterprise_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_pgsql, pgsql, redis, intl, bcmath, mbstring
+          coverage: none
+
+      - name: Initialize PostgreSQL Extensions & NOBYPASSRLS App Role
+        env:
+          PGPASSWORD: his_admin_dev_password
+        run: |
+          psql -h 127.0.0.1 -U his_admin -d his_enterprise_test -c "CREATE EXTENSION IF NOT EXISTS pgcrypto; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS btree_gist;"
+          psql -h 127.0.0.1 -U his_admin -d his_enterprise_test -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'his_app') THEN CREATE ROLE his_app WITH LOGIN PASSWORD 'his_app_dev_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS; END IF; END \$\$;"
+          psql -h 127.0.0.1 -U his_admin -d his_enterprise_test -c "GRANT CONNECT ON DATABASE his_enterprise_test TO his_app; GRANT USAGE ON SCHEMA public TO his_app; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO his_app; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO his_app;"
+
+      - name: Install Composer Dependencies
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare Environment
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Code Style (Laravel Pint)
+        working-directory: backend
+        run: ./vendor/bin/pint --test
+
+      - name: Static Analysis (PHPStan / Larastan)
+        working-directory: backend
+        run: ./vendor/bin/phpstan analyse --memory-limit=512M
+
+      - name: Run Pest Suite (Unit, Feature, Architecture, RLS Isolation, RBAC, Audit)
+        working-directory: backend
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: his_enterprise_test
+          DB_USERNAME: his_admin
+          DB_PASSWORD: his_admin_dev_password
+          DB_APP_USERNAME: his_app
+          DB_APP_PASSWORD: his_app_dev_password
+          CACHE_STORE: array
+          QUEUE_CONNECTION: sync
+        run: ./vendor/bin/pest
+
+  frontend:
+    name: Frontend (React + TypeScript + Tailwind + Vitest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test -- --run
+      - run: npm run build
