@@ -22,3 +22,7 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+/public/spa.html
+/public/assets
+/public/favicon.svg
