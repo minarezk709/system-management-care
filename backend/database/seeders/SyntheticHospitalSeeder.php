@@ -7,12 +7,17 @@ namespace Database\Seeders;
 use App\Modules\Identity\Infrastructure\Models\Role;
 use App\Modules\Identity\Infrastructure\Models\User;
 use App\Modules\Identity\Infrastructure\Models\UserRoleScope;
+use App\Modules\Notifications\Infrastructure\Models\NotificationMessage;
+use App\Modules\Opd\Infrastructure\Models\Clinic;
+use App\Modules\Patient\Infrastructure\Models\Patient;
+use App\Modules\Patient\Infrastructure\Models\PatientAllergy;
 use App\Modules\Tenancy\Infrastructure\Models\Branch;
 use App\Modules\Tenancy\Infrastructure\Models\Department;
 use App\Modules\Tenancy\Infrastructure\Models\Hospital;
 use App\Modules\Tenancy\Infrastructure\Models\Organization;
 use App\Shared\Infrastructure\Tenancy\TenantContext;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -192,6 +197,108 @@ class SyntheticHospitalSeeder extends Seeder
             'branch_id' => null,
             'department_id' => null,
         ], ['data_scope_level' => 'hospital']);
+
+        // Seed OPD Department, Clinic & Synthetic Patient for Shifa Cairo (Org Alpha)
+        $deptOpdAlpha = Department::withoutGlobalScope('tenant_organization')->firstOrCreate(
+            ['branch_id' => $branchAlpha->id, 'code' => 'OPD-01'],
+            [
+                'organization_id' => $orgAlpha->id,
+                'hospital_id' => $hospAlpha->id,
+                'name_ar' => 'العيادات الخارجية — الباطنة والقلب',
+                'name_en' => 'Outpatient Clinics — Internal Medicine & Cardiology',
+                'department_type' => 'opd',
+                'is_clinical' => true,
+                'status' => 'active',
+            ]
+        );
+
+        $clinicCardio = Clinic::withoutGlobalScope('tenant_organization')->firstOrCreate(
+            ['branch_id' => $branchAlpha->id, 'code' => 'CARD-01'],
+            [
+                'organization_id' => $orgAlpha->id,
+                'hospital_id' => $hospAlpha->id,
+                'department_id' => $deptOpdAlpha->id,
+                'name_ar' => 'عيادة أمراض القلب والأوعية الدموية',
+                'name_en' => 'Cardiology Outpatient Clinic',
+                'specialty' => 'Cardiology',
+                'status' => 'active',
+            ]
+        );
+
+        $receptionRole = Role::query()->whereNull('organization_id')->where('slug', 'receptionist')->firstOrFail();
+        $receptionAlpha = User::withoutGlobalScope('tenant_organization')->firstOrCreate(
+            ['email' => 'reception@shifa-cairo.local'],
+            [
+                'organization_id' => $orgAlpha->id,
+                'name' => 'Mariam Samir (Reception)',
+                'full_name_ar' => 'أ. مريم سمير — استقبال العيادات',
+                'full_name_en' => 'Mariam Samir — OPD Reception',
+                'locale' => 'ar',
+                'status' => 'active',
+                'password' => Hash::make('Reception@2026!'),
+            ]
+        );
+        UserRoleScope::withoutGlobalScope('tenant_organization')->firstOrCreate([
+            'organization_id' => $orgAlpha->id,
+            'user_id' => $receptionAlpha->id,
+            'role_id' => $receptionRole->id,
+            'hospital_id' => $hospAlpha->id,
+            'branch_id' => $branchAlpha->id,
+            'department_id' => null,
+        ], ['data_scope_level' => 'branch']);
+
+        $samplePatient = Patient::withoutGlobalScope('tenant_organization')->firstOrCreate(
+            ['organization_id' => $orgAlpha->id, 'mrn' => 'SHF-26-000001'],
+            [
+                'national_id' => '29001150101234',
+                'full_name_ar' => 'أحمد محمود حسن عبد الله',
+                'full_name_en' => 'Ahmed Mahmoud Hassan',
+                'date_of_birth' => '1990-01-15',
+                'gender' => 'male',
+                'phone_primary' => '+201001234567',
+                'blood_group' => 'O+',
+                'qr_token' => 'QR-SHF26000001SYNTHETIC',
+                'status' => 'active',
+            ]
+        );
+
+        PatientAllergy::withoutGlobalScope('tenant_organization')->firstOrCreate(
+            ['organization_id' => $orgAlpha->id, 'patient_id' => $samplePatient->id, 'substance' => 'Penicillin'],
+            [
+                'allergen_type' => 'drug',
+                'reaction' => 'Severe urticaria & bronchospasm',
+                'severity' => 'anaphylaxis',
+                'status' => 'active',
+                'recorded_by_user_id' => $doctorAlpha->id,
+            ]
+        );
+
+        NotificationMessage::withoutGlobalScope('tenant_organization')->firstOrCreate(
+            ['organization_id' => $orgAlpha->id, 'recipient_user_id' => $adminAlpha->id, 'event_type' => 'system.phase2.ready'],
+            [
+                'channel' => 'in_app',
+                'severity' => 'info',
+                'title_ar' => 'تم تفعيل وحدات المرضى والعيادات والملف الطبي EMR',
+                'title_en' => 'Patient MPI, OPD & EMR Modules Activated',
+                'body_ar' => 'تم تفعيل الترقيم الموحد MRN وكشف التكرار والطوابير والتوقيع الرقمي المحصّن.',
+                'body_en' => 'Organization-wide MRN, duplicate detection, OPD queues, and immutable EMR signing are live.',
+                'delivery_status' => 'delivered',
+            ]
+        );
+
+        // Keep atomic sequence above seeded synthetic MRN
+        DB::table('tenant_sequences')->upsert(
+            [[
+                'organization_id' => $orgAlpha->id,
+                'sequence_key' => 'mrn',
+                'prefix' => 'SHF',
+                'current_value' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]],
+            ['organization_id', 'sequence_key'],
+            ['updated_at']
+        );
 
         $context->clear();
     }

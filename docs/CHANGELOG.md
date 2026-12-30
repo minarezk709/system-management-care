@@ -2,6 +2,22 @@
 
 All notable architectural, schema, and functional changes to this project will be documented in this file.
 
+## [0.3.0-phase2] — 2026-12-30
+
+### Added (Phase 1 Sprint 2 Completion + Phase 2: Patient MPI, OPD, EMR & CPOE)
+- **Sprint 2 Core Services (`S2-001`..`S2-005`):**
+  - `AtomicSequenceGenerator` with PostgreSQL `SELECT ... FOR UPDATE` for gapless per-Organization `MRN`, `ENC`, `ORD`, `INV`, and `CLM` codes.
+  - `Documents` module: private file uploads with real MIME validation, SHA-256 checksums, versioning, `document_access_logs`, and 60-second temporary signed download URLs (zero public medical URLs).
+  - `Notifications` module: multi-channel notification store (`notifications_center`) with unread count & read tracking.
+  - Health probes: `/api/v1/health/live` and `/api/v1/health/ready`.
+- **Phase 2 Clinical Modules (All protected by PostgreSQL 16 `FORCE ROW LEVEL SECURITY`):**
+  - `Patient` (MPI): Organization-wide `MRN`, QR Patient ID, `pg_trgm` fuzzy + exact `national_id` duplicate detection (409 hard-block), Controlled Non-Destructive Patient Merge (`patient_merge_records`), Contacts, Allergies, and 360° Patient Profile with immutable `phi_access_logs`.
+  - `Opd`: Clinics, Scheduled & Walk-in Appointments, Check-in, sequential per-clinic Queue Tickets, and Call-Next workflow.
+  - `Emr`: Encounters, Vitals, SOAP Clinical Notes, No-Proxy Digital Signing, PostgreSQL `trg_immutable_clinical_notes` Trigger blocking post-signature overwrite/delete, versioned `clinical_amendments`, ICD-10 Diagnoses, and Visit Close publishing `emr.encounter.closed` to `outbox_events`.
+  - `Orders` (CPOE): Unified Lab/Radiology/Pharmacy/Procedure orders publishing `orders.service_order.placed` to `outbox_events` (decoupled from Billing).
+- **Frontend Flagship Clinical Workspaces:**
+  - `ReceptionPage` (`/reception`), Unified 360° `PatientsPage` (`/patients`), and `DoctorWorkspacePage` (`/doctor`) wired into the dynamic RBAC `EnterpriseShell` with Arabic RTL / English LTR support.
+
 ## [0.2.0-sprint1] — 2026-12-30
 
 ### Added (Phase 1 — Sprint 1: Core Platform Foundation `S1-001`..`S1-014`)

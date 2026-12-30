@@ -43,6 +43,21 @@ class SystemRolesAndPermissionsSeeder extends Seeder
             ['audit', 'log', 'view', 'عرض سجل التدقيق', 'View audit logs'],
             ['audit', 'log', 'export', 'تصدير سجل التدقيق', 'Export audit logs'],
 
+            // Documents
+            ['documents', 'file', 'view', 'عرض المستندات الخاصة', 'View private documents'],
+            ['documents', 'file', 'create', 'رفع مستند خاص', 'Upload private document'],
+
+            // OPD & Scheduling
+            ['opd', 'clinic', 'view', 'عرض العيادات الخارجية', 'View OPD clinics'],
+            ['opd', 'clinic', 'create', 'إنشاء عيادة خارجية', 'Create OPD clinic'],
+            ['opd', 'appointment', 'view', 'عرض المواعيد والطوابير', 'View appointments and queues'],
+            ['opd', 'appointment', 'create', 'حجز موعد / Walk-in', 'Book appointment or walk-in'],
+            ['opd', 'appointment', 'edit', 'تسجيل الوصول واستدعاء الدور', 'Check-in and call queue ticket'],
+
+            // Orders (CPOE)
+            ['orders', 'order', 'view', 'عرض الطلبات الطبية', 'View clinical orders'],
+            ['orders', 'order', 'create', 'إصدار طلب تحاليل/أشعة/دواء', 'Place clinical order'],
+
             // Core Clinical / Diagnostic / Financial placeholders for dynamic RBAC matrix
             ['patient', 'record', 'view', 'عرض ملف المريض', 'View patient record'],
             ['patient', 'record', 'create', 'تسجيل مريض', 'Register patient'],
@@ -97,6 +112,11 @@ class SystemRolesAndPermissionsSeeder extends Seeder
                 'identity.user.view', 'identity.user.create', 'identity.user.edit', 'identity.user.archive',
                 'identity.role.view', 'identity.role.create', 'identity.role.edit', 'identity.role.assign',
                 'audit.log.view', 'audit.log.export',
+                'documents.file.view', 'documents.file.create',
+                'patient.record.view', 'patient.record.create', 'patient.record.edit', 'patient.record.approve',
+                'opd.clinic.view', 'opd.clinic.create', 'opd.appointment.view', 'opd.appointment.create', 'opd.appointment.edit',
+                'emr.note.view', 'emr.note.create', 'emr.note.sign', 'emr.encounter.close',
+                'orders.order.view', 'orders.order.create',
             ]],
             ['hospital_manager', 'مدير تشغيل المستشفى', 'Hospital Manager', 'hospital', false, [
                 'tenancy.hospital.view', 'tenancy.branch.view', 'tenancy.department.view',
@@ -105,18 +125,26 @@ class SystemRolesAndPermissionsSeeder extends Seeder
             ['medical_director', 'المدير الطبي', 'Medical Director', 'hospital', false, [
                 'tenancy.hospital.view', 'tenancy.branch.view', 'tenancy.department.view',
                 'patient.record.view', 'patient.record.approve', 'emr.note.view', 'emr.note.override',
+                'opd.clinic.view', 'opd.appointment.view', 'orders.order.view', 'documents.file.view',
                 'lis.result.view', 'ris.report.view', 'audit.log.view',
             ]],
             ['doctor', 'طبيب', 'Doctor', 'assigned_only', false, [
-                'tenancy.department.view', 'patient.record.view', 'emr.note.view', 'emr.note.create',
-                'emr.note.sign', 'emr.encounter.close', 'lis.result.view', 'ris.report.view',
+                'tenancy.department.view', 'patient.record.view', 'patient.record.edit',
+                'opd.clinic.view', 'opd.appointment.view', 'opd.appointment.edit',
+                'emr.note.view', 'emr.note.create', 'emr.note.sign', 'emr.encounter.close',
+                'orders.order.view', 'orders.order.create', 'documents.file.view', 'documents.file.create',
+                'lis.result.view', 'ris.report.view',
                 'pharmacy.dispense.override', 'identity.break_glass.override',
             ]],
             ['nurse', 'تمريض', 'Nurse', 'department', false, [
-                'tenancy.department.view', 'patient.record.view', 'emr.note.view', 'lis.result.view',
+                'tenancy.department.view', 'patient.record.view', 'opd.appointment.view',
+                'emr.note.view', 'emr.note.create', 'lis.result.view', 'documents.file.view',
             ]],
             ['receptionist', 'موظف استقبال', 'Receptionist', 'branch', false, [
-                'tenancy.branch.view', 'tenancy.department.view', 'patient.record.view', 'patient.record.create', 'patient.record.edit',
+                'tenancy.branch.view', 'tenancy.department.view',
+                'patient.record.view', 'patient.record.create', 'patient.record.edit',
+                'opd.clinic.view', 'opd.appointment.view', 'opd.appointment.create', 'opd.appointment.edit',
+                'documents.file.view', 'documents.file.create',
             ]],
             ['cashier', 'أمين خزينة', 'Cashier', 'branch', false, [
                 'billing.invoice.view', 'billing.invoice.create', 'billing.invoice.print',

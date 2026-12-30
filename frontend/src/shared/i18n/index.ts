@@ -8,6 +8,9 @@ const resources = {
       brandSub: 'منصة إدارة المستشفيات متعددة الفروع',
       nav: {
         dashboard: 'لوحة القيادة',
+        reception: 'الاستقبال والطوابير',
+        patients: 'ملف المريض الموحد',
+        doctor: 'مساحة عمل الطبيب',
         tenancy: 'المستشفيات والفروع',
         users: 'المستخدمون والنطاقات',
         roles: 'الأدوار ومصفوفة الصلاحيات',
@@ -95,6 +98,9 @@ const resources = {
       brandSub: 'Multi-Hospital Enterprise HIS Platform',
       nav: {
         dashboard: 'Executive Dashboard',
+        reception: 'Reception & Queues',
+        patients: 'Unified Patient EMR',
+        doctor: 'Doctor Workspace',
         tenancy: 'Hospitals & Branches',
         users: 'Users & Scopes',
         roles: 'Roles & Permission Matrix',

@@ -5,6 +5,9 @@ import { EnterpriseShell } from './layouts/EnterpriseShell';
 import { LoginPage } from './modules/auth/LoginPage';
 import { SecurityMfaPage } from './modules/auth/SecurityMfaPage';
 import { DashboardPage } from './modules/dashboard/DashboardPage';
+import { ReceptionPage } from './modules/reception/ReceptionPage';
+import { PatientsPage } from './modules/patients/PatientsPage';
+import { DoctorWorkspacePage } from './modules/doctor/DoctorWorkspacePage';
 import { TenancyPage } from './modules/tenancy/TenancyPage';
 import { UsersPage } from './modules/users/UsersPage';
 import { RolesMatrixPage } from './modules/roles/RolesMatrixPage';
@@ -35,6 +38,9 @@ function AppRoutes() {
     <EnterpriseShell>
       <Routes>
         <Route path="/" element={<DashboardPage />} />
+        <Route path="/reception" element={<ReceptionPage />} />
+        <Route path="/patients" element={<PatientsPage />} />
+        <Route path="/doctor" element={<DoctorWorkspacePage />} />
         <Route path="/tenancy" element={<TenancyPage />} />
         <Route path="/users" element={<UsersPage />} />
         <Route path="/roles" element={<RolesMatrixPage />} />

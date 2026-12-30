@@ -157,6 +157,33 @@ final class AuditLogger
         return ['valid' => true, 'checked_records' => $checked, 'broken_at_id' => null];
     }
 
+    public function recordPhiAccess(
+        string $patientPublicId,
+        string $resourceType,
+        string $action = 'view',
+        bool $isBreakGlass = false,
+        ?int $organizationId = null,
+    ): void {
+        $orgId = $organizationId ?? $this->tenantContext->organizationId();
+        $user = auth()->user();
+        if ($orgId === null || $user === null) {
+            return;
+        }
+
+        DB::table('phi_access_logs')->insert([
+            'public_id' => Str::uuid7()->toString(),
+            'organization_id' => $orgId,
+            'actor_user_id' => (int) $user->getAuthIdentifier(),
+            'patient_public_id' => $patientPublicId,
+            'resource_type' => $resourceType,
+            'action' => $action,
+            'is_break_glass' => $isBreakGlass,
+            'ip_address' => request()->ip(),
+            'user_agent' => Str::limit((string) request()->userAgent(), 500, ''),
+            'accessed_at' => now(),
+        ]);
+    }
+
     /**
      * @param  array<string, mixed>  $data
      */

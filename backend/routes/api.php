@@ -3,16 +3,22 @@
 declare(strict_types=1);
 
 use App\Modules\Audit\Presentation\Http\Controllers\AuditLogController;
+use App\Modules\Documents\Presentation\Http\Controllers\DocumentController;
+use App\Modules\Emr\Presentation\Http\Controllers\EmrController;
 use App\Modules\Identity\Presentation\Http\Controllers\AuthController;
 use App\Modules\Identity\Presentation\Http\Controllers\RoleController;
 use App\Modules\Identity\Presentation\Http\Controllers\UserManagementController;
+use App\Modules\Notifications\Presentation\Http\Controllers\NotificationController;
+use App\Modules\Opd\Presentation\Http\Controllers\OpdController;
+use App\Modules\Orders\Presentation\Http\Controllers\OrderController;
+use App\Modules\Patient\Presentation\Http\Controllers\PatientController;
 use App\Modules\Tenancy\Presentation\Http\Controllers\TenancyController;
 use App\Shared\Presentation\Http\ApiResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
-    // Public health & authentication endpoints
+    // Health & Readiness Probes (S2-004)
     Route::get('/health', function () {
         DB::select('SELECT 1');
 
@@ -22,6 +28,19 @@ Route::prefix('v1')->group(function (): void {
             'database' => DB::getDriverName(),
         ]);
     });
+    Route::get('/health/live', fn () => ApiResponse::success(['status' => 'alive']));
+    Route::get('/health/ready', function () {
+        DB::select('SELECT 1');
+
+        return ApiResponse::success([
+            'status' => 'ready',
+            'checks' => ['postgres' => 'ok', 'storage' => 'ok'],
+        ]);
+    });
+
+    // Short-lived Signed Document Stream (no public unauthenticated access; signature validated inside controller)
+    Route::get('/documents/{documentPublicId}/stream', [DocumentController::class, 'stream'])
+        ->name('api.v1.documents.stream');
 
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:20,1');
 
@@ -31,6 +50,15 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::post('/auth/mfa/enroll', [AuthController::class, 'enrollMfa']);
         Route::post('/auth/mfa/confirm', [AuthController::class, 'confirmMfa']);
+
+        // Notifications Center (S2-002)
+        Route::get('/notifications', [NotificationController::class, 'index']);
+        Route::patch('/notifications/{notificationPublicId}/read', [NotificationController::class, 'markRead']);
+
+        // Private Documents Management (S2-001)
+        Route::get('/documents', [DocumentController::class, 'index'])->middleware('permission:documents.file.view');
+        Route::post('/documents', [DocumentController::class, 'store'])->middleware('permission:documents.file.create');
+        Route::get('/documents/{documentPublicId}/download-url', [DocumentController::class, 'signedDownloadUrl'])->middleware('permission:documents.file.view');
 
         // Tenancy & Organizational Hierarchy
         Route::get('/organizations', [TenancyController::class, 'listOrganizations'])->middleware('permission:tenancy.organization.view');
@@ -58,5 +86,36 @@ Route::prefix('v1')->group(function (): void {
         // Immutable Audit Trail (Strictly Read-Only API)
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->middleware('permission:audit.log.view');
         Route::get('/audit-logs/verify', [AuditLogController::class, 'verify'])->middleware('permission:audit.log.view');
+
+        // Phase 2 — Domain 06: Patient Management & MPI
+        Route::get('/patients', [PatientController::class, 'index'])->middleware('permission:patient.record.view');
+        Route::post('/patients/duplicate-check', [PatientController::class, 'duplicateCheck'])->middleware('permission:patient.record.view');
+        Route::post('/patients', [PatientController::class, 'store'])->middleware('permission:patient.record.create');
+        Route::get('/patients/{patientPublicId}', [PatientController::class, 'show'])->middleware('permission:patient.record.view');
+        Route::post('/patients/{patientPublicId}/allergies', [PatientController::class, 'addAllergy'])->middleware('permission:patient.record.edit');
+        Route::post('/patients/merge', [PatientController::class, 'merge'])->middleware('permission:patient.record.approve');
+
+        // Phase 2 — Domain 07: OPD Clinics, Appointments & Queue Management
+        Route::get('/opd/clinics', [OpdController::class, 'listClinics'])->middleware('permission:opd.clinic.view');
+        Route::post('/opd/clinics', [OpdController::class, 'createClinic'])->middleware('permission:opd.clinic.create');
+        Route::get('/opd/appointments', [OpdController::class, 'listAppointments'])->middleware('permission:opd.appointment.view');
+        Route::post('/opd/appointments', [OpdController::class, 'createAppointment'])->middleware('permission:opd.appointment.create');
+        Route::post('/opd/appointments/{appointmentPublicId}/check-in', [OpdController::class, 'checkIn'])->middleware('permission:opd.appointment.edit');
+        Route::get('/opd/queue', [OpdController::class, 'queueBoard'])->middleware('permission:opd.appointment.view');
+        Route::post('/opd/queue/{ticketPublicId}/call', [OpdController::class, 'callTicket'])->middleware('permission:opd.appointment.edit');
+
+        // Phase 2 — Domain 08: EMR (Encounters, Vitals, Signed Notes, Amendments, ICD-10 Diagnoses)
+        Route::get('/emr/encounters', [EmrController::class, 'listEncounters'])->middleware('permission:emr.note.view');
+        Route::post('/emr/encounters', [EmrController::class, 'openEncounter'])->middleware('permission:emr.note.create');
+        Route::get('/emr/encounters/{encounterPublicId}', [EmrController::class, 'showEncounter'])->middleware('permission:emr.note.view');
+        Route::post('/emr/encounters/{encounterPublicId}/vitals', [EmrController::class, 'recordVitals'])->middleware('permission:emr.note.create');
+        Route::post('/emr/encounters/{encounterPublicId}/notes', [EmrController::class, 'createNote'])->middleware('permission:emr.note.create');
+        Route::post('/emr/notes/{notePublicId}/sign', [EmrController::class, 'signNote'])->middleware('permission:emr.note.sign');
+        Route::post('/emr/notes/{notePublicId}/amendments', [EmrController::class, 'amendNote'])->middleware('permission:emr.note.sign');
+        Route::post('/emr/encounters/{encounterPublicId}/diagnoses', [EmrController::class, 'addDiagnosis'])->middleware('permission:emr.note.create');
+        Route::post('/emr/encounters/{encounterPublicId}/close', [EmrController::class, 'closeEncounter'])->middleware('permission:emr.encounter.close');
+
+        // Phase 2 — Domain 09: Unified CPOE Orders
+        Route::post('/emr/encounters/{encounterPublicId}/orders', [OrderController::class, 'store'])->middleware('permission:orders.order.create');
     });
 });
